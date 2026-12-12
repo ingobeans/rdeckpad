@@ -1,0 +1,73 @@
+#[path = "../utils.rs"]
+mod utils;
+
+use tokio::{
+    io::{AsyncBufReadExt, AsyncReadExt, BufReader},
+    net::TcpListener,
+    sync::mpsc::channel,
+};
+
+use crate::utils::*;
+
+#[tokio::main]
+async fn main() {
+    let Ok(stream) = TcpListener::bind(format!("0.0.0.0:{PORT}")).await else {
+        eprintln!("ERROR: couldn't open socket at 0.0.0.0:{PORT}");
+        return;
+    };
+    println!("waiting for client to connect...");
+    let (mut connection, _addr) = stream.accept().await.unwrap();
+    println!("client connected!");
+
+    let (ctrlc_tx, mut ctrlc_rx) = channel(64);
+    ctrlc::set_handler(move || {
+        let _ = ctrlc_tx.blocking_send(Message::Exit).unwrap();
+        println!("received ctrl+c");
+    })
+    .expect("ERROR: couldn't set up ctrl+c handler");
+
+    let Ok(client) = vigem_client::Client::connect() else {
+        eprintln!("ERROR: the ViGEm driver is not installed. rdeckpad requires ViGEm to work");
+        return;
+    };
+
+    let id = vigem_client::TargetId::XBOX360_WIRED;
+    let mut target = vigem_client::Xbox360Wired::new(client, id);
+
+    target.plugin().unwrap();
+    target.wait_ready().unwrap();
+
+    let mut gamepad = vigem_client::XGamepad {
+        buttons: vigem_client::XButtons!(UP | RIGHT | LB | A | X),
+        ..Default::default()
+    };
+
+    let mut buf = [0; size_of::<Message>()];
+
+    loop {
+        let message;
+        tokio::select! {
+            msg = ctrlc_rx.recv() => {
+                if let Some(msg) = msg {
+                    message = msg;
+                } else {
+                    break;
+                }
+            }
+            result = connection.read_exact(&mut buf) => {
+                if result.is_err() || result.is_ok_and(|a| a != size_of::<Message>()) {
+                    println!("client disconnected, exiting.");
+                    break;
+                }
+                message = unsafe {std::mem::transmute(buf)};
+            }
+        };
+
+        println!("received message!");
+        if let Message::Exit = message {
+            println!("exiting!");
+            break;
+        }
+        let _ = target.update(&gamepad);
+    }
+}
