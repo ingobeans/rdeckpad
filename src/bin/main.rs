@@ -37,8 +37,25 @@ async fn main() {
     target.plugin().unwrap();
     target.wait_ready().unwrap();
 
+    // buttons:
+    //     | UP
+    //     | DOWN
+    //     | LEFT
+    //     | RIGHT
+    //     | START
+    //     | BACK
+    //     | LTHUMB
+    //     | RTHUMB
+    //     | LB
+    //     | RB
+    //     | GUIDE
+    //     | A
+    //     | B
+    //     | X
+    //     | Y
+
     let mut gamepad = vigem_client::XGamepad {
-        buttons: vigem_client::XButtons!(UP | RIGHT | LB | A | X),
+        buttons: vigem_client::XButtons!(),
         ..Default::default()
     };
 
@@ -64,9 +81,15 @@ async fn main() {
         };
 
         println!("received message!");
-        if let Message::Exit = message {
-            println!("exiting!");
-            break;
+        match message {
+            Message::Pass => {}
+            Message::Exit => {
+                println!("exiting!");
+                break;
+            }
+            Message::UpdateButtonState(buttons) => {
+                gamepad.buttons.raw = buttons;
+            }
         }
         let _ = target.update(&gamepad);
     }
