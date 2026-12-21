@@ -58,9 +58,21 @@ fn main() {
         };
         connection.write_all(&buf).unwrap();
 
-        // // Twiddle the triggers
-        // gamepad.left_trigger = ((((elapsed * 1.5).sin() * 127.0) as i32) + 127) as u8;
-        // gamepad.right_trigger = ((((elapsed * 1.5).cos() * 127.0) as i32) + 127) as u8;
+        let buf: [u8; size_of::<Message>()] = unsafe {
+            std::mem::transmute(Message::UpdateTriggerState(
+                true,
+                ((((elapsed * 1.5).cos() * 127.0) as i32) + 127) as u8,
+            ))
+        };
+        connection.write_all(&buf).unwrap();
+
+        let buf: [u8; size_of::<Message>()] = unsafe {
+            std::mem::transmute(Message::UpdateTriggerState(
+                false,
+                ((((elapsed * 1.5).sin() * 127.0) as i32) + 127) as u8,
+            ))
+        };
+        connection.write_all(&buf).unwrap();
 
         let mut button_state = 0;
         if (elapsed * 2.0) as u8 % 2 == 0 {

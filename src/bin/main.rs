@@ -106,6 +106,13 @@ async fn main() {
                 *stick_x = x;
                 *stick_y = y;
             }
+            Message::UpdateTriggerState(is_left_trigger, value) => {
+                if is_left_trigger {
+                    gamepad.left_trigger = value;
+                } else {
+                    gamepad.right_trigger = value;
+                }
+            }
         }
         let _ = target.update(&gamepad);
     }
