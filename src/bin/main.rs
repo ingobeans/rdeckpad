@@ -1,11 +1,9 @@
+#![allow(clippy::missing_transmute_annotations)]
+
 #[path = "../utils.rs"]
 mod utils;
 
-use tokio::{
-    io::{AsyncBufReadExt, AsyncReadExt, BufReader},
-    net::TcpListener,
-    sync::mpsc::channel,
-};
+use tokio::{io::AsyncReadExt, net::TcpListener, sync::mpsc::channel};
 
 use crate::utils::*;
 
@@ -21,7 +19,7 @@ async fn main() {
 
     let (ctrlc_tx, mut ctrlc_rx) = channel(64);
     ctrlc::set_handler(move || {
-        let _ = ctrlc_tx.blocking_send(Message::Exit).unwrap();
+        ctrlc_tx.blocking_send(Message::Exit).unwrap();
         println!("received ctrl+c");
     })
     .expect("ERROR: couldn't set up ctrl+c handler");

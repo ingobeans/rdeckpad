@@ -75,7 +75,7 @@ fn main() {
         connection.write_all(&buf).unwrap();
 
         let mut button_state = 0;
-        if (elapsed * 2.0) as u8 % 2 == 0 {
+        if ((elapsed * 2.0) as u8).is_multiple_of(2) {
             button_state = XButtons::A | XButtons::B;
         }
         if last_button_state != button_state {
