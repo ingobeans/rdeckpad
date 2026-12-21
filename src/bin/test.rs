@@ -1,14 +1,15 @@
 #[path = "../utils.rs"]
 mod utils;
 
-use std::io::{Write, stdin, stdout};
-use tokio::{io::AsyncWriteExt, net::TcpStream};
+use std::{
+    io::{Write, stdin, stdout},
+    net::TcpStream,
+};
 use vigem_client::XButtons;
 
 use crate::utils::*;
 
-#[tokio::main]
-async fn main() {
+fn main() {
     print!("enter ip of server (empty defaults to localhost): ");
     stdout().flush().unwrap();
     let mut addr = String::new();
@@ -18,7 +19,7 @@ async fn main() {
     }
 
     let addr = format!("{addr}:{PORT}");
-    let Ok(mut connection) = TcpStream::connect(&addr).await else {
+    let Ok(mut connection) = TcpStream::connect(&addr) else {
         eprintln!("ERROR: couldn't connect to server at address '{addr}'");
         return;
     };
@@ -31,7 +32,7 @@ async fn main() {
 
     let buf: [u8; size_of::<Message>()] =
         unsafe { std::mem::transmute(Message::UpdateButtonState(XButtons::A | XButtons::B)) };
-    connection.write_all(&buf).await.unwrap();
+    connection.write_all(&buf).unwrap();
 
     print!("press enter to exit.");
     stdout().flush().unwrap();
