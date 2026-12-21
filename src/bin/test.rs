@@ -24,17 +24,54 @@ fn main() {
         return;
     };
 
-    println!("connected to server!");
+    println!("connected to server!\n");
 
-    print!("press enter to send test button state packet.");
+    print!("press enter to start test sequence (10s).");
     stdout().flush().unwrap();
     let _ = stdin().read_line(&mut String::new());
 
-    let buf: [u8; size_of::<Message>()] =
-        unsafe { std::mem::transmute(Message::UpdateButtonState(XButtons::A | XButtons::B)) };
-    connection.write_all(&buf).unwrap();
+    let mut last_button_state: u16 = 9999;
 
-    print!("press enter to exit.");
-    stdout().flush().unwrap();
-    let _ = stdin().read_line(&mut String::new());
+    let start = std::time::Instant::now();
+    loop {
+        let elapsed = start.elapsed().as_secs_f64();
+
+        if elapsed >= 10.0 {
+            break;
+        }
+
+        let buf: [u8; size_of::<Message>()] = unsafe {
+            std::mem::transmute(Message::UpdateStickState(
+                true,
+                -(elapsed.sin() * 30000.0) as i16,
+                (elapsed.cos() * 30000.0) as i16,
+            ))
+        };
+        connection.write_all(&buf).unwrap();
+
+        let buf: [u8; size_of::<Message>()] = unsafe {
+            std::mem::transmute(Message::UpdateStickState(
+                false,
+                (elapsed.cos() * 30000.0) as i16,
+                (elapsed.sin() * 30000.0) as i16,
+            ))
+        };
+        connection.write_all(&buf).unwrap();
+
+        // // Twiddle the triggers
+        // gamepad.left_trigger = ((((elapsed * 1.5).sin() * 127.0) as i32) + 127) as u8;
+        // gamepad.right_trigger = ((((elapsed * 1.5).cos() * 127.0) as i32) + 127) as u8;
+
+        let mut button_state = 0;
+        if (elapsed * 2.0) as u8 % 2 == 0 {
+            button_state = XButtons::A | XButtons::B;
+        }
+        if last_button_state != button_state {
+            let buf: [u8; size_of::<Message>()] =
+                unsafe { std::mem::transmute(Message::UpdateButtonState(button_state)) };
+            connection.write_all(&buf).unwrap();
+            last_button_state = button_state;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
 }
