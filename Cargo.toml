@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 ctrlc = "3.5.4"
+macroquad = "0.4.16"
 tokio = { version = "1.54.2", features = [
     "rt",
     "macros",
