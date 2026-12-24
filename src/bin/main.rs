@@ -89,16 +89,10 @@ async fn main() {
                 gamepad.buttons.raw = buttons;
             }
             Message::UpdateStickState(is_left_stick, x, y) => {
-                let stick_x = if is_left_stick {
-                    &mut gamepad.thumb_lx
+                let (stick_x, stick_y) = if is_left_stick {
+                    (&mut gamepad.thumb_lx, &mut gamepad.thumb_ly)
                 } else {
-                    &mut gamepad.thumb_rx
-                };
-
-                let stick_y = if is_left_stick {
-                    &mut gamepad.thumb_ly
-                } else {
-                    &mut gamepad.thumb_ry
+                    (&mut gamepad.thumb_rx, &mut gamepad.thumb_ry)
                 };
 
                 *stick_x = x;
