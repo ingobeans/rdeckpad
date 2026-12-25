@@ -3,28 +3,20 @@ mod utils;
 
 use std::{
     io::{Write, stdin, stdout},
-    net::TcpStream,
+    net::TcpListener,
 };
 use vigem_client::XButtons;
 
 use crate::utils::*;
 
 fn main() {
-    print!("enter ip of server (empty defaults to localhost): ");
-    stdout().flush().unwrap();
-    let mut addr = String::new();
-    stdin().read_line(&mut addr).unwrap();
-    if addr.trim().is_empty() {
-        addr = "127.0.0.1".to_string();
-    }
-
-    let addr = format!("{addr}:{PORT}");
-    let Ok(mut connection) = TcpStream::connect(&addr) else {
-        eprintln!("ERROR: couldn't connect to server at address '{addr}'");
+    let Ok(stream) = TcpListener::bind(format!("0.0.0.0:{PORT}")) else {
+        eprintln!("ERROR: couldn't open socket at 0.0.0.0:{PORT}");
         return;
     };
-
-    println!("connected to server!\n");
+    println!("waiting for desktop client to connect...");
+    let (mut connection, _addr) = stream.accept().unwrap();
+    println!("desktop client connected!");
 
     print!("press enter to start test sequence (10s).");
     stdout().flush().unwrap();

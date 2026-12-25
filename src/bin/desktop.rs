@@ -3,19 +3,27 @@
 #[path = "../utils.rs"]
 mod utils;
 
-use tokio::{io::AsyncReadExt, net::TcpListener, sync::mpsc::channel};
+use std::io::{Write, stdin, stdout};
+
+use tokio::{io::AsyncReadExt, net::TcpStream, sync::mpsc::channel};
 
 use crate::utils::*;
 
 #[tokio::main]
 async fn main() {
-    let Ok(stream) = TcpListener::bind(format!("0.0.0.0:{PORT}")).await else {
-        eprintln!("ERROR: couldn't open socket at 0.0.0.0:{PORT}");
+    print!("enter ip of steamdeck (empty defaults to localhost): ");
+    stdout().flush().unwrap();
+    let mut addr = String::new();
+    stdin().read_line(&mut addr).unwrap();
+    if addr.trim().is_empty() {
+        addr = "127.0.0.1".to_string();
+    }
+
+    let addr = format!("{addr}:{PORT}");
+    let Ok(mut connection) = TcpStream::connect(&addr).await else {
+        eprintln!("ERROR: couldn't connect to server at address '{addr}'");
         return;
     };
-    println!("waiting for client to connect...");
-    let (mut connection, _addr) = stream.accept().await.unwrap();
-    println!("client connected!");
 
     let (ctrlc_tx, mut ctrlc_rx) = channel(64);
     ctrlc::set_handler(move || {
