@@ -85,7 +85,7 @@ async fn run_networking(tx: Sender<String>) -> Result<(), Box<dyn Error>> {
     ))
     .await?;
 
-    let (mut connection, _addr) = match stream.accept().await {
+    let (mut connection, addr) = match stream.accept().await {
         Ok(v) => v,
         Err(e) => {
             tx.send(format!("ERROR: couldn't accept request.\n{e:?}"))
@@ -93,6 +93,8 @@ async fn run_networking(tx: Sender<String>) -> Result<(), Box<dyn Error>> {
             return Ok(());
         }
     };
+
+    tx.send(format!("Connected to {:?}", addr.ip())).await?;
 
     Ok(())
 }
