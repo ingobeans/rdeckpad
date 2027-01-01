@@ -1,4 +1,7 @@
-use std::error::Error;
+use std::{
+    error::Error,
+    task::{Context, Waker},
+};
 
 use gamepads::Gamepad;
 use local_ip_address::local_ip;
@@ -121,28 +124,54 @@ async fn run_networking(
         ))
         .await?;
 
-    let (mut connection, addr) = match stream.accept().await {
-        Ok(v) => v,
-        Err(e) => {
-            msg_tx
-                .send(format!("ERROR: couldn't accept request.\n{e:?}"))
-                .await?;
-            return Ok(());
+    'connection_loop: loop {
+        let (mut connection, addr) = match stream.accept().await {
+            Ok(v) => v,
+            Err(e) => {
+                msg_tx
+                    .send(format!("ERROR: couldn't accept request.\n{e:?}"))
+                    .await?;
+                return Ok(());
+            }
+        };
+
+        msg_tx.send(format!("Connected to {:?}", addr.ip())).await?;
+
+        // empty old packet queue
+        while let Ok(_) = packet_rx.try_recv() {}
+
+        // listen for packets to send from the frontend thread
+        while let Some(packet) = packet_rx.recv().await {
+            let buf: [u8; size_of::<Message>()] = unsafe { std::mem::transmute(packet) };
+            if let Err(e) = connection.write_all(&buf).await {
+                // if error when sending packet, either client has disconnected or something has gone seriously wrong.
+                // either way, drop the connection, clear pending connections, and open up for a new connection.
+
+                // clear old pending connections
+                while stream
+                    .poll_accept(&mut Context::from_waker(Waker::noop()))
+                    .is_ready()
+                {}
+
+                if e.kind() == std::io::ErrorKind::BrokenPipe {
+                    // desktop client has disconnected regularly.
+                    msg_tx
+                        .send(format!(
+                            "IP: {ip}\n\ndesktop client disconnected.\nwaiting for new client to connect."
+                        ))
+                        .await?;
+                } else {
+                    // unknown error has occured!
+                    msg_tx
+                        .send(format!(
+                            "IP: {ip}\n\ndesktop connection was broken, error:\n{e:?}\nwaiting for new client to connect."
+                        ))
+                        .await?;
+                }
+                continue 'connection_loop;
+            }
         }
-    };
-
-    msg_tx.send(format!("Connected to {:?}", addr.ip())).await?;
-
-    // empty old packet queue
-    while let Ok(_) = packet_rx.try_recv() {}
-
-    // listen for packets to send from the frontend thread
-    while let Some(packet) = packet_rx.recv().await {
-        let buf: [u8; size_of::<Message>()] = unsafe { std::mem::transmute(packet) };
-        connection.write_all(&buf).await?;
     }
-
-    Ok(())
 }
 
 #[tokio::main]
