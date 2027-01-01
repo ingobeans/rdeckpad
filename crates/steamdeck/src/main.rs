@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use gamepads::GamepadId;
 use local_ip_address::local_ip;
 use macroquad::prelude::*;
 use shared::*;
@@ -19,16 +20,37 @@ fn window_config() -> Conf {
 
 async fn run_frontend(mut rx: Receiver<String>) {
     let mut message = "...".to_string();
-    let gamepads = gamepads::Gamepads::new();
-
-    let gamepads_text = format!("{:?}", gamepads.all().map(|a| a.id()).collect::<Vec<_>>());
+    let mut gamepads = gamepads::Gamepads::new();
 
     loop {
         if let Ok(msg) = rx.try_recv() {
             message = msg;
         }
-        message = gamepads_text.clone();
         clear_background(BLACK);
+
+        gamepads.poll();
+
+        // read gamepad
+        if let Some(gamepad) = gamepads.all().nth(0) {
+            draw_text(
+                format!(
+                    "[B state: {:?}]",
+                    gamepad.is_just_pressed(gamepads::Button::ActionRight)
+                ),
+                16.0,
+                32.0,
+                32.0,
+                WHITE,
+            );
+        } else {
+            draw_text(
+                format!("[gamepad couldn't be read]"),
+                16.0,
+                32.0,
+                32.0,
+                WHITE,
+            );
+        }
 
         // get size of text
         let mut font_size = 64.0;
