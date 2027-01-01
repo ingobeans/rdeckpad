@@ -1,13 +1,8 @@
 #![allow(clippy::missing_transmute_annotations)]
 
-#[path = "../utils.rs"]
-mod utils;
-
+use shared::*;
 use std::io::{Write, stdin, stdout};
-
 use tokio::{io::AsyncReadExt, net::TcpStream, sync::mpsc::channel};
-
-use crate::utils::*;
 
 #[tokio::main]
 async fn main() {

@@ -1,12 +1,8 @@
-#[path = "../utils.rs"]
-mod utils;
-
 use std::error::Error;
-
-use crate::utils::*;
 
 use local_ip_address::local_ip;
 use macroquad::prelude::*;
+use shared::*;
 use tokio::{
     net::TcpListener,
     sync::mpsc::{Receiver, Sender, channel},

@@ -1,6 +1,5 @@
 pub const PORT: &str = "37564";
 
-#[expect(dead_code)]
 pub enum Message {
     Exit,
     UpdateButtonState(u16),

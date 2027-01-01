@@ -1,13 +1,9 @@
-#[path = "../utils.rs"]
-mod utils;
-
+use shared::*;
 use std::{
     io::{Write, stdin, stdout},
     net::TcpListener,
 };
 use vigem_client::XButtons;
-
-use crate::utils::*;
 
 fn main() {
     let Ok(stream) = TcpListener::bind(format!("0.0.0.0:{PORT}")) else {
