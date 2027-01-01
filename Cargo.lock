@@ -625,7 +625,6 @@ dependencies = [
  "macroquad",
  "shared",
  "tokio",
- "vigem-client",
 ]
 
 [[package]]

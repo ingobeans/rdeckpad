@@ -16,5 +16,4 @@ tokio = { version = "1.54.2", features = [
     "time",
     "sync",
 ] }
-vigem-client = "0.1.4"
 shared = { path = "../shared" }

@@ -3,7 +3,6 @@ use std::{
     io::{Write, stdin, stdout},
     net::TcpListener,
 };
-use vigem_client::XButtons;
 
 fn main() {
     let Ok(stream) = TcpListener::bind(format!("0.0.0.0:{PORT}")) else {
@@ -64,7 +63,7 @@ fn main() {
 
         let mut button_state = 0;
         if ((elapsed * 2.0) as u8).is_multiple_of(2) {
-            button_state = XButtons::A | XButtons::B;
+            button_state = SharedButtons::A | SharedButtons::B;
         }
         if last_button_state != button_state {
             let buf: [u8; size_of::<Message>()] =
