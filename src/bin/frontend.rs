@@ -23,10 +23,15 @@ fn window_config() -> Conf {
 
 async fn run_frontend(mut rx: Receiver<String>) {
     let mut message = "...".to_string();
+    let gamepads = gamepads::Gamepads::new();
+
+    let gamepads_text = format!("{:?}", gamepads.all().map(|a| a.id()).collect::<Vec<_>>());
+
     loop {
         if let Ok(msg) = rx.try_recv() {
             message = msg;
         }
+        message = gamepads_text.clone();
         clear_background(BLACK);
 
         // get size of text
