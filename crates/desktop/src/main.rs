@@ -10,7 +10,8 @@ async fn main() {
     stdout().flush().unwrap();
     let mut addr = String::new();
     stdin().read_line(&mut addr).unwrap();
-    if addr.trim().is_empty() {
+    addr = addr.trim().to_string();
+    if addr.is_empty() {
         addr = "127.0.0.1".to_string();
     }
 
