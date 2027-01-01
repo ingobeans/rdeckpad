@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use gamepads::GamepadId;
+use gamepads::{Gamepad, GamepadId};
 use local_ip_address::local_ip;
 use macroquad::prelude::*;
 use shared::*;
@@ -21,6 +21,7 @@ fn window_config() -> Conf {
 async fn run_frontend(mut rx: Receiver<String>) {
     let mut message = "...".to_string();
     let mut gamepads = gamepads::Gamepads::new();
+    let mut button_state;
 
     loop {
         if let Ok(msg) = rx.try_recv() {
@@ -32,11 +33,10 @@ async fn run_frontend(mut rx: Receiver<String>) {
 
         // read gamepad
         if let Some(gamepad) = gamepads.all().nth(0) {
+            button_state = get_button_state(&gamepad);
+
             draw_text(
-                format!(
-                    "[B state: {:?}]",
-                    gamepad.is_just_pressed(gamepads::Button::ActionRight)
-                ),
+                format!("[button state: {}]", button_state),
                 16.0,
                 32.0,
                 32.0,
@@ -133,4 +133,33 @@ async fn main() {
     run_networking(tx).await.unwrap();
 
     handle.join().unwrap();
+}
+
+fn get_button_state(gamepad: &Gamepad) -> u16 {
+    let mut state = 0;
+    let action_button_map = [
+        (gamepads::Button::ActionDown, SharedButtons::A),
+        (gamepads::Button::ActionRight, SharedButtons::B),
+        (gamepads::Button::ActionLeft, SharedButtons::X),
+        (gamepads::Button::ActionUp, SharedButtons::Y),
+        (gamepads::Button::FrontLeftUpper, SharedButtons::LB),
+        (gamepads::Button::FrontRightUpper, SharedButtons::RB),
+        // (gamepads::Button::FrontLeftLower, SharedButtons::),
+        // (gamepads::Button::FrontRightLower, SharedButtons::),
+        // (gamepads::Button::LeftCenterCluster, SharedButtons::),
+        (gamepads::Button::RightCenterCluster, SharedButtons::START),
+        // (gamepads::Button::LeftStick, SharedButtons::),
+        // (gamepads::Button::RightStick, SharedButtons::),
+        (gamepads::Button::DPadUp, SharedButtons::UP),
+        (gamepads::Button::DPadDown, SharedButtons::DOWN),
+        (gamepads::Button::DPadLeft, SharedButtons::LEFT),
+        (gamepads::Button::DPadRight, SharedButtons::RIGHT),
+        (gamepads::Button::Mode, SharedButtons::GUIDE),
+    ];
+    for (action, button) in action_button_map {
+        if gamepad.is_currently_pressed(action) {
+            state |= button;
+        }
+    }
+    state
 }
