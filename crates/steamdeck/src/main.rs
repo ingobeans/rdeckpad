@@ -27,6 +27,11 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
     let mut gamepads = gamepads::Gamepads::new();
     let mut button_state = 0;
 
+    let ip_text = match local_ip() {
+        Ok(ip) => ip.to_string(),
+        Err(e) => "[couldn't get local IP]".to_string(),
+    };
+
     loop {
         if let Ok(msg) = message_rx.try_recv() {
             message = msg;
@@ -62,6 +67,9 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
                 WHITE,
             );
         }
+
+        // show ip
+        draw_text(&ip_text, 16.0, 800.0 - 20.0, 32.0, WHITE);
 
         // get size of text
         let mut font_size = 64.0;
@@ -107,21 +115,8 @@ async fn run_networking(
         }
     };
 
-    let ip = match local_ip() {
-        Ok(ip) => ip,
-        Err(e) => {
-            msg_tx.send(format!(
-                "ERROR: couldn't retrieve local ip. \nis the device not connected to a network?\n{e:?}"
-            ))
-            .await?;
-            return Ok(());
-        }
-    };
-
     msg_tx
-        .send(format!(
-            "IP: {ip}\n\nwaiting for desktop client to connect."
-        ))
+        .send(format!("waiting for desktop client to connect."))
         .await?;
 
     'connection_loop: loop {
@@ -157,14 +152,14 @@ async fn run_networking(
                     // desktop client has disconnected regularly.
                     msg_tx
                         .send(format!(
-                            "IP: {ip}\n\ndesktop client disconnected.\nwaiting for new client to connect."
+                            "desktop client disconnected.\nwaiting for new client to connect."
                         ))
                         .await?;
                 } else {
                     // unknown error has occured!
                     msg_tx
                         .send(format!(
-                            "IP: {ip}\n\ndesktop connection was broken, error:\n{e:?}\nwaiting for new client to connect."
+                            "desktop connection was broken, error:\n{e:?}\nwaiting for new client to connect."
                         ))
                         .await?;
                 }
