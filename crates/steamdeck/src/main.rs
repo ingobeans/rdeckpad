@@ -31,14 +31,18 @@ enum FrontendState {
 async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender<Packet>) {
     let mut message = "...".to_string();
     let mut gamepads = gamepads::Gamepads::new();
-    let mut button_state = 0;
-
     let mut connected = false;
 
     let ip_text = match local_ip() {
         Ok(ip) => ip.to_string(),
         Err(_) => "[couldn't get local IP]".to_string(),
     };
+
+    let mut button_state = 0;
+    let mut left_stick = (0.0, 0.0);
+    let mut right_stick = (0.0, 0.0);
+    let mut left_trigger = 0.0;
+    let mut right_trigger = 0.0;
 
     let mut last_heartbeat = Instant::now();
 
@@ -89,6 +93,12 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
                     .await
                     .unwrap();
             }
+
+            check_stick_change(true, &mut left_stick, &gamepad, &packet_tx).await;
+            check_stick_change(false, &mut right_stick, &gamepad, &packet_tx).await;
+
+            check_trigger_change(true, &mut left_trigger, &gamepad, &packet_tx).await;
+            check_trigger_change(false, &mut right_trigger, &gamepad, &packet_tx).await;
 
             format!("[button state: {:016b}]", button_state)
         } else {
@@ -226,6 +236,45 @@ async fn main() {
     run_networking(msg_tx, packet_rx).await.unwrap();
 
     handle.join().unwrap();
+}
+
+async fn check_trigger_change(
+    is_left: bool,
+    trigger: &mut f32,
+    gamepad: &Gamepad,
+    packet_tx: &Sender<Packet>,
+) {
+    let old_value = *trigger;
+    *trigger = gamepad.left_trigger();
+    if old_value != *trigger {
+        packet_tx
+            .send(Packet::UpdateTriggerState(
+                is_left,
+                (*trigger * 255.0) as u8,
+            ))
+            .await
+            .unwrap();
+    }
+}
+
+async fn check_stick_change(
+    is_left: bool,
+    stick: &mut (f32, f32),
+    gamepad: &Gamepad,
+    packet_tx: &Sender<Packet>,
+) {
+    let old_stick = *stick;
+    *stick = gamepad.left_stick();
+    if old_stick != *stick {
+        packet_tx
+            .send(Packet::UpdateStickState(
+                is_left,
+                (stick.0 * 32767.0) as i16,
+                (stick.1 * 32767.0) as i16,
+            ))
+            .await
+            .unwrap();
+    }
 }
 
 fn get_button_state(gamepad: &Gamepad) -> u16 {

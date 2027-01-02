@@ -82,6 +82,7 @@ async fn main() {
             }
         };
 
+        println!("message!");
         match message {
             Packet::Heartbeat => {}
             Packet::Exit => {
