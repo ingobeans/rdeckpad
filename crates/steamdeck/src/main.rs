@@ -166,11 +166,25 @@ async fn run_networking(
         msg_tx.send(FrontendState::SetConnected(false)).await?;
 
         // listen for connection, but stop if the CloseFrontend packet is received
+
+        // create closure for listening for close packet
+        let close_packet_listen = async {
+            loop {
+                match packet_rx.recv().await {
+                    None | Some(Packet::CloseFrontend) => {
+                        return ();
+                    }
+                    _ => {
+                        continue;
+                    }
+                }
+            }
+        };
+
+        // select to listen either for connection or the close packet
         let accepted_stream = tokio::select! {
             v = stream.accept() => {Some(v)},
-            None | Some(Packet::CloseFrontend) = packet_rx.recv() => {
-                None
-            }
+            _ = close_packet_listen => {None},
         };
         let Some(accepted_stream) = accepted_stream else {
             return Ok(());
