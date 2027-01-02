@@ -22,10 +22,17 @@ fn window_config() -> Conf {
     }
 }
 
-async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Packet>) {
+enum FrontendState {
+    Text(String),
+    SetConnected(bool),
+}
+
+async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender<Packet>) {
     let mut message = "...".to_string();
     let mut gamepads = gamepads::Gamepads::new();
     let mut button_state = 0;
+
+    let mut connected = false;
 
     let ip_text = match local_ip() {
         Ok(ip) => ip.to_string(),
@@ -34,14 +41,34 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Packet
 
     loop {
         if let Ok(msg) = message_rx.try_recv() {
-            message = msg;
+            match msg {
+                FrontendState::Text(text) => {
+                    message = text;
+                }
+                FrontendState::SetConnected(value) => {
+                    connected = value;
+                }
+            }
         }
         clear_background(BLACK);
+
+        draw_circle(32.0, 32.0, 16.0, if connected { LIME } else { GRAY });
+        draw_text(
+            if connected {
+                "connected"
+            } else {
+                "not connected"
+            },
+            56.0,
+            40.0,
+            32.0,
+            GRAY,
+        );
 
         gamepads.poll();
 
         // read gamepad
-        if let Some(gamepad) = gamepads.all().next() {
+        let gamepad_text = if let Some(gamepad) = gamepads.all().next() {
             let old_state = button_state;
             button_state = get_button_state(&gamepad);
             if old_state != button_state {
@@ -51,16 +78,11 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Packet
                     .unwrap();
             }
 
-            draw_text(
-                format!("[button state: {}]", button_state),
-                16.0,
-                32.0,
-                32.0,
-                WHITE,
-            );
+            format!("[button state: {}]", button_state)
         } else {
-            draw_text("[gamepad couldn't be read]", 16.0, 32.0, 32.0, WHITE);
-        }
+            "[gamepad couldn't be read]".to_string()
+        };
+        draw_text(gamepad_text, 16.0, 84.0, 32.0, WHITE);
 
         // show ip
         draw_text(&ip_text, 16.0, 800.0 - 20.0, 32.0, WHITE);
@@ -94,39 +116,47 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Packet
 }
 
 async fn run_networking(
-    msg_tx: Sender<String>,
+    msg_tx: Sender<FrontendState>,
     mut packet_rx: Receiver<Packet>,
 ) -> Result<(), Box<dyn Error>> {
     let stream = match TcpListener::bind(format!("0.0.0.0:{PORT}")).await {
         Ok(stream) => stream,
         Err(e) => {
             msg_tx
-                .send(format!(
+                .send(FrontendState::Text(format!(
                     "ERROR: couldn't open socket at 0.0.0.0:{PORT}\n{e:?}"
-                ))
+                )))
                 .await?;
             return Ok(());
         }
     };
 
     msg_tx
-        .send("waiting for desktop client to connect.".to_string())
+        .send(FrontendState::Text(
+            "waiting for desktop client to connect.".to_string(),
+        ))
         .await?;
 
     'connection_loop: loop {
+        msg_tx.send(FrontendState::SetConnected(false)).await?;
+
+        // accept connection
         let (mut connection, addr) = match stream.accept().await {
             Ok(v) => v,
             Err(e) => {
                 msg_tx
-                    .send(format!(
+                    .send(FrontendState::Text(format!(
                         "failed connecting to desktop client\ncouldn't accept request.\n{e:?}"
-                    ))
+                    )))
                     .await?;
                 continue 'connection_loop;
             }
         };
+        msg_tx.send(FrontendState::SetConnected(true)).await?;
 
-        msg_tx.send(format!("Connected to {:?}", addr.ip())).await?;
+        msg_tx
+            .send(FrontendState::Text(format!("Connected to {:?}", addr.ip())))
+            .await?;
 
         // empty old packet queue
         while packet_rx.try_recv().is_ok() {}
@@ -147,17 +177,17 @@ async fn run_networking(
                 if e.kind() == std::io::ErrorKind::BrokenPipe {
                     // desktop client has disconnected regularly.
                     msg_tx
-                        .send(
+                        .send(FrontendState::Text(
                             "desktop client disconnected.\nwaiting for new client to connect."
                                 .to_string(),
-                        )
+                        ))
                         .await?;
                 } else {
                     // unknown error has occured!
                     msg_tx
-                        .send(format!(
+                        .send(FrontendState::Text(format!(
                             "desktop connection was broken, error:\n{e:?}\nwaiting for new client to connect."
-                        ))
+                        )))
                         .await?;
                 }
                 continue 'connection_loop;
