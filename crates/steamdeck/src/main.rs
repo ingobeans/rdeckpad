@@ -245,7 +245,11 @@ async fn check_trigger_change(
     packet_tx: &Sender<Packet>,
 ) {
     let old_value = *trigger;
-    *trigger = gamepad.left_trigger();
+    *trigger = if is_left {
+        gamepad.left_trigger()
+    } else {
+        gamepad.right_trigger()
+    };
     if old_value != *trigger {
         packet_tx
             .send(Packet::UpdateTriggerState(
@@ -264,7 +268,11 @@ async fn check_stick_change(
     packet_tx: &Sender<Packet>,
 ) {
     let old_stick = *stick;
-    *stick = gamepad.left_stick();
+    *stick = if is_left {
+        gamepad.left_stick()
+    } else {
+        gamepad.right_stick()
+    };
     if old_stick != *stick {
         packet_tx
             .send(Packet::UpdateStickState(
