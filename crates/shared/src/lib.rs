@@ -1,6 +1,6 @@
 pub const PORT: &str = "37564";
 
-pub enum Message {
+pub enum Packet {
     Exit,
     UpdateButtonState(u16),
     /// Bool is whether stick is left

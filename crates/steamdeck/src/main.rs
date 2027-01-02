@@ -22,7 +22,7 @@ fn window_config() -> Conf {
     }
 }
 
-async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Message>) {
+async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Packet>) {
     let mut message = "...".to_string();
     let mut gamepads = gamepads::Gamepads::new();
     let mut button_state = 0;
@@ -46,7 +46,7 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
             button_state = get_button_state(&gamepad);
             if old_state != button_state {
                 packet_tx
-                    .send(Message::UpdateButtonState(button_state))
+                    .send(Packet::UpdateButtonState(button_state))
                     .await
                     .unwrap();
             }
@@ -95,7 +95,7 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
 
 async fn run_networking(
     msg_tx: Sender<String>,
-    mut packet_rx: Receiver<Message>,
+    mut packet_rx: Receiver<Packet>,
 ) -> Result<(), Box<dyn Error>> {
     let stream = match TcpListener::bind(format!("0.0.0.0:{PORT}")).await {
         Ok(stream) => stream,
@@ -133,7 +133,7 @@ async fn run_networking(
 
         // listen for packets to send from the frontend thread
         while let Some(packet) = packet_rx.recv().await {
-            let buf: [u8; size_of::<Message>()] = unsafe { std::mem::transmute(packet) };
+            let buf: [u8; size_of::<Packet>()] = unsafe { std::mem::transmute(packet) };
             if let Err(e) = connection.write_all(&buf).await {
                 // if error when sending packet, either client has disconnected or something has gone seriously wrong.
                 // either way, drop the connection, clear pending connections, and open up for a new connection.

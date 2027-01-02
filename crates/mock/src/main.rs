@@ -27,8 +27,8 @@ fn main() {
             break;
         }
 
-        let buf: [u8; size_of::<Message>()] = unsafe {
-            std::mem::transmute(Message::UpdateStickState(
+        let buf: [u8; size_of::<Packet>()] = unsafe {
+            std::mem::transmute(Packet::UpdateStickState(
                 true,
                 -(elapsed.sin() * 30000.0) as i16,
                 (elapsed.cos() * 30000.0) as i16,
@@ -36,8 +36,8 @@ fn main() {
         };
         connection.write_all(&buf).unwrap();
 
-        let buf: [u8; size_of::<Message>()] = unsafe {
-            std::mem::transmute(Message::UpdateStickState(
+        let buf: [u8; size_of::<Packet>()] = unsafe {
+            std::mem::transmute(Packet::UpdateStickState(
                 false,
                 (elapsed.cos() * 30000.0) as i16,
                 (elapsed.sin() * 30000.0) as i16,
@@ -45,16 +45,16 @@ fn main() {
         };
         connection.write_all(&buf).unwrap();
 
-        let buf: [u8; size_of::<Message>()] = unsafe {
-            std::mem::transmute(Message::UpdateTriggerState(
+        let buf: [u8; size_of::<Packet>()] = unsafe {
+            std::mem::transmute(Packet::UpdateTriggerState(
                 true,
                 ((((elapsed * 1.5).cos() * 127.0) as i32) + 127) as u8,
             ))
         };
         connection.write_all(&buf).unwrap();
 
-        let buf: [u8; size_of::<Message>()] = unsafe {
-            std::mem::transmute(Message::UpdateTriggerState(
+        let buf: [u8; size_of::<Packet>()] = unsafe {
+            std::mem::transmute(Packet::UpdateTriggerState(
                 false,
                 ((((elapsed * 1.5).sin() * 127.0) as i32) + 127) as u8,
             ))
@@ -66,8 +66,8 @@ fn main() {
             button_state = SharedButtons::A | SharedButtons::B;
         }
         if last_button_state != button_state {
-            let buf: [u8; size_of::<Message>()] =
-                unsafe { std::mem::transmute(Message::UpdateButtonState(button_state)) };
+            let buf: [u8; size_of::<Packet>()] =
+                unsafe { std::mem::transmute(Packet::UpdateButtonState(button_state)) };
             connection.write_all(&buf).unwrap();
             last_button_state = button_state;
         }

@@ -23,7 +23,7 @@ async fn main() {
 
     let (ctrlc_tx, mut ctrlc_rx) = channel(64);
     ctrlc::set_handler(move || {
-        ctrlc_tx.blocking_send(Message::Exit).unwrap();
+        ctrlc_tx.blocking_send(Packet::Exit).unwrap();
         println!("received ctrl+c");
     })
     .expect("ERROR: couldn't set up ctrl+c handler");
@@ -61,7 +61,7 @@ async fn main() {
         ..Default::default()
     };
 
-    let mut buf = [0; size_of::<Message>()];
+    let mut buf = [0; size_of::<Packet>()];
 
     loop {
         let message;
@@ -74,7 +74,7 @@ async fn main() {
                 }
             }
             result = connection.read_exact(&mut buf) => {
-                if result.is_err() || result.is_ok_and(|a| a != size_of::<Message>()) {
+                if result.is_err() || result.is_ok_and(|a| a != size_of::<Packet>()) {
                     println!("client disconnected, exiting.");
                     break;
                 }
@@ -84,15 +84,15 @@ async fn main() {
 
         println!("received message!");
         match message {
-            Message::Pass => {}
-            Message::Exit => {
+            Packet::Pass => {}
+            Packet::Exit => {
                 println!("exiting!");
                 break;
             }
-            Message::UpdateButtonState(buttons) => {
+            Packet::UpdateButtonState(buttons) => {
                 gamepad.buttons.raw = buttons;
             }
-            Message::UpdateStickState(is_left_stick, x, y) => {
+            Packet::UpdateStickState(is_left_stick, x, y) => {
                 let (stick_x, stick_y) = if is_left_stick {
                     (&mut gamepad.thumb_lx, &mut gamepad.thumb_ly)
                 } else {
@@ -102,7 +102,7 @@ async fn main() {
                 *stick_x = x;
                 *stick_y = y;
             }
-            Message::UpdateTriggerState(is_left_trigger, value) => {
+            Packet::UpdateTriggerState(is_left_trigger, value) => {
                 if is_left_trigger {
                     gamepad.left_trigger = value;
                 } else {
