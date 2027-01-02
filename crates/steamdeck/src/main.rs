@@ -100,7 +100,10 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
             check_trigger_change(true, &mut left_trigger, &gamepad, &packet_tx).await;
             check_trigger_change(false, &mut right_trigger, &gamepad, &packet_tx).await;
 
-            format!("[button state: {:016b}]", button_state)
+            format!(
+                "[button state: {:016b}, left trigger: {left_trigger:?}]",
+                button_state
+            )
         } else {
             "[gamepad couldn't be read]".to_string()
         };
