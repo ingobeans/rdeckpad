@@ -29,7 +29,7 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
 
     let ip_text = match local_ip() {
         Ok(ip) => ip.to_string(),
-        Err(e) => "[couldn't get local IP]".to_string(),
+        Err(_) => "[couldn't get local IP]".to_string(),
     };
 
     loop {
@@ -41,7 +41,7 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
         gamepads.poll();
 
         // read gamepad
-        if let Some(gamepad) = gamepads.all().nth(0) {
+        if let Some(gamepad) = gamepads.all().next() {
             let old_state = button_state;
             button_state = get_button_state(&gamepad);
             if old_state != button_state {
@@ -59,13 +59,7 @@ async fn run_frontend(mut message_rx: Receiver<String>, packet_tx: Sender<Messag
                 WHITE,
             );
         } else {
-            draw_text(
-                format!("[gamepad couldn't be read]"),
-                16.0,
-                32.0,
-                32.0,
-                WHITE,
-            );
+            draw_text("[gamepad couldn't be read]", 16.0, 32.0, 32.0, WHITE);
         }
 
         // show ip
@@ -116,7 +110,7 @@ async fn run_networking(
     };
 
     msg_tx
-        .send(format!("waiting for desktop client to connect."))
+        .send("waiting for desktop client to connect.".to_string())
         .await?;
 
     'connection_loop: loop {
@@ -135,7 +129,7 @@ async fn run_networking(
         msg_tx.send(format!("Connected to {:?}", addr.ip())).await?;
 
         // empty old packet queue
-        while let Ok(_) = packet_rx.try_recv() {}
+        while packet_rx.try_recv().is_ok() {}
 
         // listen for packets to send from the frontend thread
         while let Some(packet) = packet_rx.recv().await {
@@ -153,9 +147,10 @@ async fn run_networking(
                 if e.kind() == std::io::ErrorKind::BrokenPipe {
                     // desktop client has disconnected regularly.
                     msg_tx
-                        .send(format!(
+                        .send(
                             "desktop client disconnected.\nwaiting for new client to connect."
-                        ))
+                                .to_string(),
+                        )
                         .await?;
                 } else {
                     // unknown error has occured!
