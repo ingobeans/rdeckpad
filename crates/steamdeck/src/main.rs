@@ -90,7 +90,7 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
                     .unwrap();
             }
 
-            format!("[button state: {}]", button_state)
+            format!("[button state: {:016b}]", button_state)
         } else {
             "[gamepad couldn't be read]".to_string()
         };
