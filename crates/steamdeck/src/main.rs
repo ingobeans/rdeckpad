@@ -97,14 +97,14 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
         draw_text(gamepad_text, 16.0, 84.0, 32.0, WHITE);
 
         // show ip
-        draw_text(&ip_text, 16.0, 800.0 - 20.0, 32.0, WHITE);
+        draw_text(&ip_text, 16.0, screen_height() - 20.0, 32.0, WHITE);
 
         // get size of text
         let mut font_size = 64.0;
         // find a font size that fits entire text on the screen
         let size = loop {
             let size = draw_multiline_text(&message, 9999.0, 0.0, font_size, None, BLACK);
-            if size.width > 1280.0 {
+            if size.width > screen_width() {
                 font_size /= 2.0;
             } else {
                 break size;
@@ -113,12 +113,12 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
                 break size;
             }
         };
-        let width = size.width.min(1280.0);
+        let width = size.width.min(screen_width());
         // draw text centered based on size
         draw_multiline_text(
             &message,
-            (1280.0 - width) / 2.0,
-            (800.0 - size.height) / 2.0,
+            (screen_width() - width) / 2.0,
+            (screen_height() - size.height) / 2.0,
             font_size,
             None,
             WHITE,
