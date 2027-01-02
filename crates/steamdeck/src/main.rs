@@ -186,7 +186,12 @@ async fn run_networking(
                     .is_ready()
                 {}
 
-                if e.kind() == std::io::ErrorKind::BrokenPipe {
+                if [
+                    std::io::ErrorKind::BrokenPipe,
+                    std::io::ErrorKind::ConnectionAborted,
+                ]
+                .contains(&e.kind())
+                {
                     // desktop client has disconnected regularly.
                     msg_tx
                         .send(FrontendState::Text(
