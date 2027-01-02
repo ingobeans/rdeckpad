@@ -124,9 +124,11 @@ async fn run_networking(
             Ok(v) => v,
             Err(e) => {
                 msg_tx
-                    .send(format!("ERROR: couldn't accept request.\n{e:?}"))
+                    .send(format!(
+                        "failed connecting to desktop client\ncouldn't accept request.\n{e:?}"
+                    ))
                     .await?;
-                return Ok(());
+                continue 'connection_loop;
             }
         };
 
