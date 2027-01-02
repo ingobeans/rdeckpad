@@ -7,7 +7,7 @@ pub enum Packet {
     UpdateStickState(bool, i16, i16),
     /// Bool is whether trigger is left
     UpdateTriggerState(bool, u8),
-    Pass,
+    Heartbeat,
 }
 pub struct SharedButtons {}
 

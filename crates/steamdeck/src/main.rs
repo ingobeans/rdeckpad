@@ -1,6 +1,7 @@
 use std::{
     error::Error,
     task::{Context, Waker},
+    time::Instant,
 };
 
 use gamepads::Gamepad;
@@ -39,6 +40,8 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
         Err(_) => "[couldn't get local IP]".to_string(),
     };
 
+    let mut last_heartbeat = Instant::now();
+
     loop {
         if let Ok(msg) = message_rx.try_recv() {
             match msg {
@@ -51,6 +54,13 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
             }
         }
         clear_background(BLACK);
+
+        if connected {
+            if last_heartbeat.elapsed().as_secs() > 1 {
+                last_heartbeat = Instant::now();
+                packet_tx.send(Packet::Heartbeat).await.unwrap();
+            }
+        }
 
         draw_circle(32.0, 32.0, 16.0, if connected { LIME } else { GRAY });
         draw_text(
@@ -71,7 +81,9 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
         let gamepad_text = if let Some(gamepad) = gamepads.all().next() {
             let old_state = button_state;
             button_state = get_button_state(&gamepad);
-            if old_state != button_state {
+
+            // if button state changed (and we're connected to a desktop client), send a packet
+            if old_state != button_state && connected {
                 packet_tx
                     .send(Packet::UpdateButtonState(button_state))
                     .await

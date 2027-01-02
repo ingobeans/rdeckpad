@@ -84,7 +84,9 @@ async fn main() {
 
         println!("received message!");
         match message {
-            Packet::Pass => {}
+            Packet::Heartbeat => {
+                println!("hb!");
+            }
             Packet::Exit => {
                 println!("exiting!");
                 break;
