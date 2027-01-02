@@ -103,7 +103,7 @@ async fn run_frontend(mut message_rx: Receiver<FrontendState>, packet_tx: Sender
         let mut font_size = 64.0;
         // find a font size that fits entire text on the screen
         let size = loop {
-            let size = draw_multiline_text(&message, 0.0, 0.0, font_size, None, BLACK);
+            let size = draw_multiline_text(&message, 9999.0, 0.0, font_size, None, BLACK);
             if size.width > 1280.0 {
                 font_size /= 2.0;
             } else {
