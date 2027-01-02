@@ -165,8 +165,18 @@ async fn run_networking(
     'connection_loop: loop {
         msg_tx.send(FrontendState::SetConnected(false)).await?;
 
-        // accept connection
-        let (mut connection, addr) = match stream.accept().await {
+        // listen for connection, but stop if the CloseFrontend packet is received
+        let accepted_stream = tokio::select! {
+            v = stream.accept() => {Some(v)},
+            None | Some(Packet::CloseFrontend) = packet_rx.recv() => {
+                None
+            }
+        };
+        let Some(accepted_stream) = accepted_stream else {
+            return Ok(());
+        };
+
+        let (mut connection, addr) = match accepted_stream {
             Ok(v) => v,
             Err(e) => {
                 msg_tx
@@ -188,6 +198,11 @@ async fn run_networking(
 
         // listen for packets to send from the frontend thread
         while let Some(packet) = packet_rx.recv().await {
+            if let Packet::CloseFrontend = packet {
+                // special case, close frontend
+                return Ok(());
+            }
+
             let buf: [u8; size_of::<Packet>()] = unsafe { std::mem::transmute(packet) };
             if let Err(e) = connection.write_all(&buf).await {
                 // if error when sending packet, either client has disconnected or something has gone seriously wrong.
@@ -232,8 +247,10 @@ async fn main() {
     let (packet_tx, packet_rx) = channel(1024);
 
     // spawn frontend thread
-    let handle = std::thread::spawn(|| {
-        macroquad::Window::from_config(window_config(), run_frontend(msg_rx, packet_tx))
+    let handle = std::thread::spawn(move || {
+        macroquad::Window::from_config(window_config(), run_frontend(msg_rx, packet_tx.clone()));
+        // send packet to the networking thread
+        let _ = packet_tx.blocking_send(Packet::CloseFrontend);
     });
 
     run_networking(msg_tx, packet_rx).await.unwrap();

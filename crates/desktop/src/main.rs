@@ -109,6 +109,7 @@ async fn main() {
                     gamepad.right_trigger = value;
                 }
             }
+            Packet::CloseFrontend => panic!(), // impossible
         }
         let _ = target.update(&gamepad);
     }

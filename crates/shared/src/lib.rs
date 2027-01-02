@@ -8,6 +8,8 @@ pub enum Packet {
     /// Bool is whether trigger is left
     UpdateTriggerState(bool, u8),
     Heartbeat,
+    /// Only used internally by the steamdeck frontend
+    CloseFrontend,
 }
 pub struct SharedButtons {}
 
